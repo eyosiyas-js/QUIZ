@@ -78,6 +78,7 @@ export default function ClientDateLotteryPage() {
 
   // Pool preview
   const [poolSize, setPoolSize] = useState<number>(0)
+  const [candidateParticipants, setCandidateParticipants] = useState<any[]>([])
   const [poolLoading, setPoolLoading] = useState<boolean>(false)
 
   // Flow & Animation states
@@ -122,6 +123,7 @@ export default function ClientDateLotteryPage() {
   const checkPool = useCallback(async () => {
     if (selectedDates.length === 0) {
       setPoolSize(0)
+      setCandidateParticipants([])
       return
     }
     setPoolLoading(true)
@@ -132,8 +134,10 @@ export default function ClientDateLotteryPage() {
         excludePastWinners,
       })
       setPoolSize(res.data.poolSize || 0)
+      setCandidateParticipants(res.data.participants || [])
     } catch (err: any) {
       setPoolSize(0)
+      setCandidateParticipants([])
     } finally {
       setPoolLoading(false)
     }
@@ -530,6 +534,7 @@ export default function ClientDateLotteryPage() {
                 </div>
                 <MultiLotteryAnimation
                   winners={drawnWinners}
+                  candidates={candidateParticipants}
                   onComplete={handleAnimationComplete}
                 />
               </motion.div>

@@ -13,16 +13,43 @@ export interface MultiLotteryWinner {
   region?: string | null
 }
 
+export interface CandidateParticipant {
+  id: string
+  name: string
+  phoneNumber: string
+  email?: string
+  bestScore?: number
+  city?: string | null
+  region?: string | null
+}
+
 interface MultiLotteryAnimationProps {
   winners: MultiLotteryWinner[]
+  candidates: CandidateParticipant[]
   onComplete: () => void
 }
 
-export default function MultiLotteryAnimation({ winners, onComplete }: MultiLotteryAnimationProps) {
-  // Array of running displays for each winner
-  const [runningDigits, setRunningDigits] = useState<string[]>(() =>
-    winners.map((w) => w.phoneNumber.replace(/\D/g, ""))
+export default function MultiLotteryAnimation({
+  winners,
+  candidates,
+  onComplete,
+}: MultiLotteryAnimationProps) {
+  // Pool of real candidate participants to visually cycle through
+  const candidatePool =
+    candidates && candidates.length > 0
+      ? candidates
+      : winners.map((w) => ({
+          id: String(w.id),
+          name: w.name,
+          phoneNumber: w.phoneNumber,
+        }))
+
+  // Current candidate displayed in each winner's slot while spinning
+  const [activeCandidateIndices, setActiveCandidateIndices] = useState<number[]>(() =>
+    winners.map((_, i) => i % candidatePool.length)
   )
+
+  // Status for each slot: whether it has settled/locked onto the final real winner
   const [lockedStatus, setLockedStatus] = useState<boolean[]>(() =>
     winners.map(() => false)
   )
@@ -31,72 +58,55 @@ export default function MultiLotteryAnimation({ winners, onComplete }: MultiLott
     const totalWinners = winners.length
     if (totalWinners === 0) return
 
-    // Target clean phone numbers
-    const cleanPhones = winners.map((w) => w.phoneNumber.replace(/\D/g, ""))
+    const poolLen = candidatePool.length
 
-    // Interval to randomize digits for unlocked slots
+    // Rapidly cycle each unlocked slot through the REAL candidate participants
     const interval = setInterval(() => {
-      setRunningDigits((prev) =>
-        prev.map((val, idx) => {
-          if (lockedStatus[idx]) return cleanPhones[idx]
-          // generate random digits of same length
-          const len = cleanPhones[idx].length || 10
-          let rand = ""
-          for (let i = 0; i < len; i++) {
-            rand += Math.floor(Math.random() * 10).toString()
-          }
-          return rand
+      setActiveCandidateIndices((prev) =>
+        prev.map((currIdx, slotIdx) => {
+          if (lockedStatus[slotIdx]) return currIdx
+          // Pick a random real candidate from the pool
+          const nextIdx = Math.floor(Math.random() * poolLen)
+          return nextIdx
         })
       )
-    }, 70)
+    }, 75) // 75ms rapid, smooth cycling of real participant records
 
-    // Stagger locking each winner slot slightly so the whole board buzzes and resolves into all winners together
     const timeouts: NodeJS.Timeout[] = []
 
+    // Stagger locking each winner slot so all slots buzz through real participants
+    // and resolve together within ~2 to 3.5 seconds
     winners.forEach((_, idx) => {
-      // Base duration 2.2s, each additional slot locks quickly within 200ms of each other
-      const lockDelay = 2200 + Math.min(idx * 150, 1500)
+      const lockDelay = 2200 + Math.min(idx * 150, 1600)
       const t = setTimeout(() => {
         setLockedStatus((prev) => {
           const next = [...prev]
           next[idx] = true
           return next
         })
-        setRunningDigits((prev) => {
-          const next = [...prev]
-          next[idx] = cleanPhones[idx]
-          return next
-        })
       }, lockDelay)
       timeouts.push(t)
     })
 
-    // Total completion trigger once all locked
-    const maxDelay = 2200 + Math.min((totalWinners - 1) * 150, 1500) + 700
+    // Total completion trigger once all winners have settled
+    const totalDuration = 2200 + Math.min((totalWinners - 1) * 150, 1600) + 750
     const finalTimer = setTimeout(() => {
       clearInterval(interval)
       onComplete()
-    }, maxDelay)
+    }, totalDuration)
 
     return () => {
       clearInterval(interval)
       timeouts.forEach(clearTimeout)
       clearTimeout(finalTimer)
     }
-  }, [winners, onComplete])
+  }, [winners, candidatePool, onComplete])
 
-  const formatDigitsDisplay = (digitsStr: string) => {
-    if (!digitsStr) return "----------"
-    if (digitsStr.length <= 4) return digitsStr
-    if (digitsStr.length <= 7) {
-      const mid = Math.floor(digitsStr.length / 2)
-      return `${digitsStr.slice(0, mid)}-${digitsStr.slice(mid)}`
-    }
-    if (digitsStr.length === 10) {
-      return `${digitsStr.slice(0, 3)}-${digitsStr.slice(3, 6)}-${digitsStr.slice(6)}`
-    }
-    // Longer international numbers
-    return `${digitsStr.slice(0, 4)}-${digitsStr.slice(4, 7)}-${digitsStr.slice(7)}`
+  // Format real phone numbers cleanly with consistent grouping
+  const formatPhoneNumber = (phone: string) => {
+    if (!phone) return "—"
+    const cleaned = phone.trim()
+    return cleaned
   }
 
   // Dynamic grid columns based on winner count
@@ -114,21 +124,24 @@ export default function MultiLotteryAnimation({ winners, onComplete }: MultiLott
       <div className={`grid ${gridCols} gap-3 max-h-[360px] overflow-y-auto px-1`}>
         {winners.map((winner, idx) => {
           const isLocked = lockedStatus[idx]
-          const display = formatDigitsDisplay(runningDigits[idx])
+          // While spinning, show the cycling real candidate; once locked, show the true chosen winner
+          const currentDisplay = isLocked
+            ? winner
+            : candidatePool[activeCandidateIndices[idx]] || winner
 
           return (
             <motion.div
               key={winner.id || idx}
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, delay: idx * 0.05 }}
+              transition={{ duration: 0.3, delay: idx * 0.04 }}
               className={`p-3.5 rounded-xl border transition-all duration-300 relative overflow-hidden ${
                 isLocked
                   ? "bg-gradient-to-r from-yellow-500/25 via-amber-500/20 to-yellow-600/25 border-yellow-400/80 shadow-lg shadow-yellow-500/20"
                   : "bg-white/5 border-white/15 shadow-inner"
               }`}
             >
-              {/* Spinning / Glowing aura */}
+              {/* Spinning subtle ambient highlight */}
               {!isLocked && (
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 via-amber-500/10 to-indigo-500/10 animate-pulse pointer-events-none" />
               )}
@@ -144,20 +157,24 @@ export default function MultiLotteryAnimation({ winners, onComplete }: MultiLott
                       : "bg-white/10 text-white/60 animate-pulse"
                   }`}
                 >
-                  {isLocked ? "LOCKED" : "DRAWING..."}
+                  {isLocked ? "SELECTED" : "DRAWING..."}
                 </span>
               </div>
 
               <div className="text-center py-1.5 relative z-10">
                 <div
-                  className={`font-mono font-bold tracking-widest text-lg sm:text-xl transition-colors ${
+                  className={`font-mono font-bold tracking-wider text-lg sm:text-xl transition-colors ${
                     isLocked ? "text-yellow-300 font-extrabold" : "text-white/80"
                   }`}
                 >
-                  {display}
+                  {formatPhoneNumber(currentDisplay.phoneNumber)}
                 </div>
-                <div className="text-xs font-semibold text-white truncate mt-1">
-                  {isLocked ? winner.name : "Selecting contestant..."}
+                <div
+                  className={`text-xs font-semibold truncate mt-1 ${
+                    isLocked ? "text-white font-bold" : "text-white/60"
+                  }`}
+                >
+                  {currentDisplay.name}
                 </div>
               </div>
             </motion.div>
