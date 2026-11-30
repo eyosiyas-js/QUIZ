@@ -117,11 +117,21 @@ export default function MultiLotteryAnimation({
       ? "grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto"
       : winners.length <= 4
       ? "grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto"
-      : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-4xl mx-auto"
+      : winners.length <= 6
+      ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto"
+      : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 max-w-7xl mx-auto"
+
+  // Dynamic max-height based on winner count so small draws stay tidy while larger draws expand
+  const containerMaxHeight =
+    winners.length <= 2
+      ? "max-h-[380px]"
+      : winners.length <= 6
+      ? "max-h-[500px]"
+      : "max-h-[680px]"
 
   return (
     <div className="w-full py-2">
-      <div className={`grid ${gridCols} gap-3 max-h-[360px] overflow-y-auto px-1`}>
+      <div className={`grid ${gridCols} gap-3 ${containerMaxHeight} overflow-y-auto px-2`}>
         {winners.map((winner, idx) => {
           const isLocked = lockedStatus[idx]
           // While spinning, show the cycling real candidate; once locked, show the true chosen winner

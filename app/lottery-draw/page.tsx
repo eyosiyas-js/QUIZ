@@ -252,6 +252,16 @@ export default function ClientDateLotteryPage() {
     checkPool()
   }
 
+  // Dynamic card container max width based on winner count & stage
+  const cardMaxWidth =
+    stage === 'config'
+      ? 'max-w-4xl'
+      : drawnWinners.length <= 4
+      ? 'max-w-4xl'
+      : drawnWinners.length <= 8
+      ? 'max-w-6xl'
+      : 'max-w-7xl'
+
   // Dynamic winner card layout grid
   const winnersGridCols =
     drawnWinners.length === 1
@@ -260,16 +270,25 @@ export default function ClientDateLotteryPage() {
       ? 'grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto'
       : drawnWinners.length <= 4
       ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
-      : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-4xl mx-auto'
+      : drawnWinners.length <= 6
+      ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto'
+      : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 max-w-7xl mx-auto'
+
+  const winnersContainerMaxHeight =
+    drawnWinners.length <= 4
+      ? 'max-h-[420px]'
+      : drawnWinners.length <= 8
+      ? 'max-h-[560px]'
+      : 'max-h-[720px]'
 
   return (
     <main
-      className="flex min-h-screen items-center justify-center p-4 py-8"
+      className="flex min-h-screen items-center justify-center p-3 sm:p-6 py-8"
       style={{
         background: `linear-gradient(to bottom right, ${gradientFrom}, ${gradientVia}, ${gradientTo})`,
       }}
     >
-      <Card className="w-full max-w-4xl bg-white/10 backdrop-blur-md border-white/20 text-white shadow-2xl">
+      <Card className={`w-full ${cardMaxWidth} transition-all duration-500 bg-white/10 backdrop-blur-md border-white/20 text-white shadow-2xl`}>
         <CardHeader className="text-center">
           <div className="flex justify-center mb-2">
             <Trophy className="h-14 w-14 text-yellow-400 drop-shadow-lg animate-pulse" />
@@ -562,7 +581,7 @@ export default function ClientDateLotteryPage() {
                 </p>
 
                 {/* All Winners Grid */}
-                <div className={`grid ${winnersGridCols} gap-3 max-h-[360px] overflow-y-auto px-1 py-1`}>
+                <div className={`grid ${winnersGridCols} gap-3 ${winnersContainerMaxHeight} overflow-y-auto px-2 py-1`}>
                   {drawnWinners.map((winner, idx) => (
                     <motion.div
                       key={winner.id || idx}
