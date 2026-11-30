@@ -24,9 +24,10 @@ import {
   Settings,
   Sparkles,
   Check,
+  RotateCcw,
 } from 'lucide-react'
 import confetti from 'canvas-confetti'
-import LotteryAnimation from '@/components/lottery-animation'
+import MultiLotteryAnimation from '@/components/multi-lottery-animation'
 import { useSiteConfig } from '@/context/site-config-context'
 import api from '@/lib/api'
 
@@ -86,8 +87,6 @@ export default function ClientDateLotteryPage() {
 
   // Draw Results
   const [drawnWinners, setDrawnWinners] = useState<DrawnWinner[]>([])
-  const [currentWinnerIndex, setCurrentWinnerIndex] = useState<number>(0)
-  const [showWinnerCard, setShowWinnerCard] = useState<boolean>(false)
 
   // Authentication check
   useEffect(() => {
@@ -199,9 +198,9 @@ export default function ClientDateLotteryPage() {
       return
     }
 
-    // Start 5-second suspense countdown
+    // Start 4-second suspense countdown
     setStage('countdown')
-    setCountdown(5)
+    setCountdown(4)
   }
 
   const executeDraw = () => {
@@ -222,7 +221,6 @@ export default function ClientDateLotteryPage() {
         }
 
         setDrawnWinners(winners)
-        setCurrentWinnerIndex(0)
         setStage('animating')
       })
       .catch((err) => {
@@ -232,41 +230,33 @@ export default function ClientDateLotteryPage() {
   }
 
   const triggerConfetti = () => {
-    confetti({ particleCount: 160, spread: 110, origin: { x: 0.5, y: 0.35 } })
+    confetti({ particleCount: 200, spread: 130, origin: { x: 0.5, y: 0.3 } })
+    setTimeout(() => {
+      confetti({ particleCount: 150, spread: 100, origin: { x: 0.3, y: 0.4 } })
+      confetti({ particleCount: 150, spread: 100, origin: { x: 0.7, y: 0.4 } })
+    }, 350)
   }
 
-  const handleAnimationComplete = (_digits: string) => {
+  const handleAnimationComplete = () => {
     setStage('winner')
-    setShowWinnerCard(true)
     triggerConfetti()
-  }
-
-  const handleNextWinner = () => {
-    if (currentWinnerIndex + 1 < drawnWinners.length) {
-      setCurrentWinnerIndex((i) => i + 1)
-      setStage('animating')
-      setShowWinnerCard(false)
-    }
   }
 
   const handleResetDraw = () => {
     setStage('config')
     setDrawnWinners([])
-    setCurrentWinnerIndex(0)
-    setShowWinnerCard(false)
     checkPool()
   }
 
-  const activeWinner = drawnWinners[currentWinnerIndex]
-  const currentContestants = activeWinner
-    ? [
-        {
-          id: activeWinner.id,
-          name: activeWinner.name,
-          phone: activeWinner.phoneNumber,
-        },
-      ]
-    : []
+  // Dynamic winner card layout grid
+  const winnersGridCols =
+    drawnWinners.length === 1
+      ? 'grid-cols-1 max-w-md mx-auto'
+      : drawnWinners.length === 2
+      ? 'grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto'
+      : drawnWinners.length <= 4
+      ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+      : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-4xl mx-auto'
 
   return (
     <main
@@ -514,90 +504,99 @@ export default function ClientDateLotteryPage() {
                   </div>
                 </div>
                 <h3 className="text-2xl font-bold text-white mt-6">
-                  Drawing {winnerCount} {rewardType} Winner{winnerCount > 1 ? 's' : ''}...
+                  Drawing All {winnerCount} {rewardType} Winner{winnerCount > 1 ? 's' : ''} Simultaneously...
                 </h3>
                 <p className="text-white/70 text-sm mt-2">
-                  Selecting randomly from {poolSize} eligible participants
+                  Selecting randomly from {poolSize} eligible participants in a single draw
                 </p>
               </motion.div>
             )}
 
-            {/* STAGE 3: ROTATING LOTTERY ANIMATION */}
-            {stage === 'animating' && currentContestants.length > 0 && (
+            {/* STAGE 3: ROTATING SIMULTANEOUS MULTI-WINNER ANIMATION */}
+            {stage === 'animating' && drawnWinners.length > 0 && (
               <motion.div
                 key="animating"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="w-full text-center py-4"
+                className="w-full text-center py-2"
               >
-                <div className="text-xs uppercase tracking-widest text-yellow-300 font-bold mb-4">
-                  Drawing Winner {currentWinnerIndex + 1} of {drawnWinners.length}
+                <div className="flex items-center justify-center gap-2 mb-3">
+                  <Sparkles className="h-5 w-5 text-yellow-300 animate-spin" />
+                  <span className="text-xs uppercase tracking-widest text-yellow-300 font-extrabold">
+                    Simultaneous Draw in Progress — Selecting All {drawnWinners.length} Winners
+                  </span>
+                  <Sparkles className="h-5 w-5 text-yellow-300 animate-spin" />
                 </div>
-                <LotteryAnimation
-                  contestants={currentContestants}
+                <MultiLotteryAnimation
+                  winners={drawnWinners}
                   onComplete={handleAnimationComplete}
                 />
               </motion.div>
             )}
 
-            {/* STAGE 4: WINNER ANNOUNCEMENT */}
-            {stage === 'winner' && showWinnerCard && activeWinner && (
+            {/* STAGE 4: ALL WINNERS ANNOUNCED SIMULTANEOUSLY */}
+            {stage === 'winner' && drawnWinners.length > 0 && (
               <motion.div
                 key="winner"
-                initial={{ opacity: 0, scale: 0.85 }}
+                initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.4 }}
-                className="text-center w-full max-w-lg space-y-4 py-2"
+                className="text-center w-full space-y-4 py-2"
               >
-                <Crown className="mx-auto h-16 w-16 text-yellow-400 animate-pulse" />
-
-                <div className="inline-block bg-yellow-400/20 border border-yellow-400/40 px-4 py-1 rounded-full text-xs font-bold text-yellow-300 uppercase tracking-widest">
-                  Winner {currentWinnerIndex + 1} of {drawnWinners.length}
+                <div className="flex items-center justify-center gap-2">
+                  <Crown className="h-10 w-10 text-yellow-400 animate-pulse" />
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                    🎉 Congratulations to All {drawnWinners.length} Winner{drawnWinners.length > 1 ? 's' : ''}!
+                  </h2>
+                  <Crown className="h-10 w-10 text-yellow-400 animate-pulse" />
                 </div>
 
-                <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
-                  🎉 Congratulations!
-                </h2>
+                <p className="text-xs text-yellow-300/80 font-medium">
+                  {rewardType} Draw #{drawnWinners[0]?.drawId} — All winners selected simultaneously
+                </p>
 
-                <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-xl space-y-2">
-                  <p className="text-2xl sm:text-3xl font-extrabold text-white">
-                    {activeWinner.name}
-                  </p>
-                  <p className="text-xl font-mono text-yellow-300 font-semibold tracking-wide">
-                    {activeWinner.phoneNumber}
-                  </p>
-                  {activeWinner.email && (
-                    <p className="text-sm text-white/70">{activeWinner.email}</p>
-                  )}
-                  <div className="pt-2 flex justify-center gap-3 text-xs text-white/80">
-                    <span className="bg-blue-500/20 px-3 py-1 rounded-full border border-blue-400/30">
-                      Score: {activeWinner.bestScore}
-                    </span>
-                    {(activeWinner.city || activeWinner.region) && (
-                      <span className="bg-emerald-500/20 px-3 py-1 rounded-full border border-emerald-400/30">
-                        {[activeWinner.city, activeWinner.region].filter(Boolean).join(', ')}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {drawnWinners.length > 1 && (
-                  <div className="pt-2">
-                    {currentWinnerIndex + 1 < drawnWinners.length ? (
-                      <Button
-                        onClick={handleNextWinner}
-                        className="bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-white font-bold px-6 py-2.5 rounded-xl text-base shadow-lg"
-                      >
-                        <Sparkles className="mr-2 h-5 w-5" /> Next Winner ({currentWinnerIndex + 2} of {drawnWinners.length})
-                      </Button>
-                    ) : (
-                      <div className="bg-emerald-500/20 border border-emerald-500/30 text-emerald-200 px-4 py-2.5 rounded-xl text-sm font-semibold">
-                        ✅ All {drawnWinners.length} winners have been drawn!
+                {/* All Winners Grid */}
+                <div className={`grid ${winnersGridCols} gap-3 max-h-[360px] overflow-y-auto px-1 py-1`}>
+                  {drawnWinners.map((winner, idx) => (
+                    <motion.div
+                      key={winner.id || idx}
+                      initial={{ opacity: 0, y: 15 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: idx * 0.04 }}
+                      className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-xl text-left relative overflow-hidden flex flex-col justify-between"
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="bg-yellow-400/20 text-yellow-300 border border-yellow-400/40 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                          Winner #{idx + 1}
+                        </span>
+                        <span className="bg-blue-500/20 text-blue-300 border border-blue-400/30 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                          Score: {winner.bestScore}
+                        </span>
                       </div>
-                    )}
-                  </div>
-                )}
+
+                      <div className="my-1">
+                        <div className="text-base sm:text-lg font-extrabold text-white truncate" title={winner.name}>
+                          {winner.name}
+                        </div>
+                        <div className="text-sm font-mono text-yellow-300 font-semibold tracking-wide mt-0.5">
+                          {winner.phoneNumber}
+                        </div>
+                        {winner.email && (
+                          <div className="text-[11px] text-white/60 truncate mt-0.5" title={winner.email}>
+                            {winner.email}
+                          </div>
+                        )}
+                      </div>
+
+                      {(winner.city || winner.region) && (
+                        <div className="pt-2 border-t border-white/10 text-[10px] text-emerald-300 truncate">
+                          📍 {[winner.city, winner.region].filter(Boolean).join(', ')}
+                        </div>
+                      )}
+                    </motion.div>
+                  ))}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
@@ -623,10 +622,10 @@ export default function ClientDateLotteryPage() {
           ) : stage === 'winner' ? (
             <Button
               variant="outline"
-              className="border-white/20 text-white hover:bg-white/10"
+              className="border-white/20 text-white hover:bg-white/10 flex items-center gap-2"
               onClick={handleResetDraw}
             >
-              New Draw Session
+              <RotateCcw className="h-4 w-4" /> New Draw Session
             </Button>
           ) : null}
         </CardFooter>
