@@ -9,6 +9,7 @@ const navItems = [
   { to: '/quiz-results', label: 'Quiz Results', icon: '📝', section: 'Management' },
   { to: '/rewards', label: 'Rewards', icon: '🎁', section: 'Management' },
   { to: '/lottery', label: 'Lottery Winners', icon: '🎰', section: 'Management' },
+  { to: '/lottery-draw', label: 'Date Lottery Draw', icon: '🎲', section: 'Management' },
   { to: '/feedback', label: 'Feedback', icon: '💬', section: 'Management' },
   { to: '/customize', label: 'Frontend Customization', icon: '🎨', section: 'System' },
   { to: '/settings', label: 'Settings', icon: '⚙️', section: 'System' },

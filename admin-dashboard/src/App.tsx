@@ -9,6 +9,7 @@ import Questions from './pages/Questions';
 import QuizResults from './pages/QuizResults';
 import Rewards from './pages/Rewards';
 import LotteryWinners from './pages/LotteryWinners';
+import DateLotteryDraw from './pages/DateLotteryDraw';
 import Feedback from './pages/Feedback';
 import Settings from './pages/Settings';
 import FrontendCustomization from './pages/FrontendCustomization';
@@ -67,6 +68,7 @@ export default function App() {
             <Route path="/quiz-results" element={<QuizResults />} />
             <Route path="/rewards" element={<Rewards />} />
             <Route path="/lottery" element={<LotteryWinners />} />
+            <Route path="/lottery-draw" element={<DateLotteryDraw />} />
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/customize" element={<FrontendCustomization />} />
