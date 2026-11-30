@@ -100,6 +100,10 @@ export default function ContestPage() {
     router.push("/lottery");
   };
 
+  const handleViewDateLottery = () => {
+    router.push("/lottery-draw");
+  };
+
   const handleViewWinners = () => {
     router.push("/score");
   };
@@ -210,12 +214,20 @@ export default function ContestPage() {
 
             {/* Added button to view lottery */}
             {isAdmin && sections?.showLottery !== false ? (
-              <Button
-                onClick={handleViewLottery}
-                className="bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-white mt-2"
-              >
-                <Users className="mr-2 h-4 w-4" /> {pageConfig?.viewLotteryText || "View Lottery Drawing"}
-              </Button>
+              <div className="flex flex-wrap justify-center gap-3 mt-2">
+                <Button
+                  onClick={handleViewLottery}
+                  className="bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-white"
+                >
+                  <Users className="mr-2 h-4 w-4" /> {pageConfig?.viewLotteryText || "View Lottery Drawing"}
+                </Button>
+                <Button
+                  onClick={handleViewDateLottery}
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+                >
+                  <Trophy className="mr-2 h-4 w-4" /> Date Lottery Draw
+                </Button>
+              </div>
             ) : (
               <Button
                 onClick={handleViewWinners}
